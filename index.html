@@ -517,7 +517,7 @@ let fam=null,isExample=true,dayOffset=0,ticks={},ticksDay='',hist=[],current=nul
 
 function normalise(f){
  f.events=f.events||[];f.guests=f.guests||[];f.breaks=f.breaks||[];f.remind=f.remind||'19:30';
- f.shopping=f.shopping||[];f.meals=f.meals||{};f.info=f.info||{contacts:[],notes:''};f.info.contacts=f.info.contacts||[];f.stars=f.stars||{};f.recipes=f.recipes||[];f.customItems=f.customItems||[];f.recFav=f.recFav||[];
+ f.shopping=f.shopping||[];f.meals=f.meals||{};f.info=f.info||{contacts:[],notes:''};f.info.contacts=f.info.contacts||[];f.stars=f.stars||{};f.recipes=f.recipes||[];f.customItems=f.customItems||[];f.customJobs=f.customJobs||[];f.recFav=f.recFav||[];
  f.members.forEach((m,i)=>{if(!m.colour)m.colour=COLOURS[i%COLOURS.length]});
  for(const m of f.members){if(!m.role)m.role=m.child?'school':'adult';m.child=m.role==='school';m.chores=m.chores||[];m.allergens=m.allergens||[];m.severity=m.severity||{};m.routine=m.routine||blankRoutine();m.lunchbox=m.lunchbox||[];m.card=m.card||{contact:'',meds:'',notes:''};m.diet=m.diet||'none';m.likes=m.likes||[]}
  return f;
@@ -677,7 +677,7 @@ function renderFam(){
   <span class="lbl">School</span>${schoolBlock(m)}
   <span class="lbl">School routine</span><div class="rt">${DAYS.map(dk=>`<b>${DAYNAME[dk]}</b><div class="rtItems" data-d="${dk}">${(m.routine[dk]||[]).map((t,j)=>`<span>${esc(t)}<button type="button" data-j="${j}" aria-label="Remove ${esc(t)}">×</button></span>`).join('')}<button type="button" class="rtAdd" data-pick="${dk}" aria-label="Add to ${DAYNAME[dk]}">+ Add</button></div>`).join('')}</div>
   `:''}
-  ${isKid(m)?`<span class="lbl">Jobs (kids earn a star for each one)</span><div class="rtItems" data-ch="1">${m.chores.map((c,j)=>`<span>${esc(c)}<button type="button" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<input placeholder="+ add a job" aria-label="Add a job" enterkeyhint="done"></div>
+  ${isKid(m)?`<span class="lbl">Jobs (kids earn a star for each one)</span><div class="rtItems" data-ch="1">${m.chores.map((c,j)=>`<span>${esc(c)}<button type="button" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<button type="button" class="rtAdd" data-pickjob aria-label="Add a job">+ Add</button></div>
   ${(fam.stars[m.id]||0)?`<p class="hint">${esc(m.name)} has ⭐ ${fam.stars[m.id]} stars. <button type="button" data-resetstars="1" style="min-height:32px;padding:0 10px;font-size:13px;background:var(--bg)">Reset stars</button></p>`:''}
   <span class="lbl">Lunchbox: safe snacks</span><div class="rtItems" data-lb="1">${m.lunchbox.map((s,j)=>`<span>${esc(s.name)}<button type="button" data-j="${j}" aria-label="Remove ${esc(s.name)}">×</button></span>`).join('')||'<small class="hint" style="margin:0">Scan a snack and tap "Add to lunchbox".</small>'}</div>`:''}
   <div class="cardBox"><b>Allergy card</b><p class="hint" style="margin:2px 0 6px">Shown when you tap "Show allergy card". All optional.</p>
@@ -706,9 +706,7 @@ function renderFam(){
   const chBox=el.querySelector('.rtItems[data-ch]');
   if(chBox){
    chBox.querySelectorAll('span button').forEach(b=>b.onclick=()=>{m.chores.splice(+b.dataset.j,1);saveFam();renderFam()});
-   const ci=chBox.querySelector('input');
-   const addC=()=>{const v=ci.value.trim();if(!v)return;ci.value='';if(!m.chores.includes(v))m.chores.push(v.slice(0,40));saveFam();renderFam();setTimeout(()=>{const n=$('mems').querySelector(`.mem[data-i="${el.dataset.i}"] .rtItems[data-ch] input`);n&&n.focus()},0)};
-   ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addC()}};ci.onblur=()=>{if(ci.value.trim())addC()};
+   chBox.querySelector('[data-pickjob]').onclick=()=>openJobPicker(m);
   }
   const rs=el.querySelector('[data-resetstars]');if(rs)rs.onclick=()=>{fam.stars[m.id]=0;saveFam();renderFam()};
   el.querySelectorAll('.rtItems[data-lb] span button').forEach(b=>b.onclick=()=>{m.lunchbox.splice(+b.dataset.j,1);saveFam();renderFam()});
@@ -1300,7 +1298,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('kidOver').classList.remov
 /* ---------- move family between phones ---------- */
 let confirmImport=false;
 $('exportBtn').onclick=async()=>{
- const code='FR1:'+btoa(unescape(encodeURIComponent(JSON.stringify({members:fam.members,events:fam.events,breaks:fam.breaks,shopping:fam.shopping,meals:fam.meals,info:fam.info,stars:fam.stars,recipes:fam.recipes,recFav:fam.recFav,customItems:fam.customItems}))));
+ const code='FR1:'+btoa(unescape(encodeURIComponent(JSON.stringify({members:fam.members,events:fam.events,breaks:fam.breaks,shopping:fam.shopping,meals:fam.meals,info:fam.info,stars:fam.stars,recipes:fam.recipes,recFav:fam.recFav,customItems:fam.customItems,customJobs:fam.customJobs}))));
  if(navigator.share){try{await navigator.share({title:'Family Ready family code',text:code});return}catch(e){if(e&&e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(code);$('xMsg').textContent='Copied. Send it to the other phone and paste it there.'}catch(e){$('importBox').value=code;$('xMsg').textContent='Copy the code from the box above.'}
 };
@@ -1311,7 +1309,7 @@ $('importBtn').onclick=()=>{
   const f=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
   if(!Array.isArray(f.members))throw 0;
   if(!confirmImport){confirmImport=true;$('importBtn').textContent="Tap again to replace this phone's family";return}
-  fam=normalise({...fam,members:f.members,events:f.events||[],breaks:f.breaks||[],shopping:f.shopping||fam.shopping,meals:f.meals||fam.meals,info:f.info||fam.info,stars:f.stars||fam.stars,recipes:f.recipes||fam.recipes,recFav:f.recFav||fam.recFav,customItems:f.customItems||fam.customItems});saveFam();renderFam();renderToday();
+  fam=normalise({...fam,members:f.members,events:f.events||[],breaks:f.breaks||[],shopping:f.shopping||fam.shopping,meals:f.meals||fam.meals,info:f.info||fam.info,stars:f.stars||fam.stars,recipes:f.recipes||fam.recipes,recFav:f.recFav||fam.recFav,customItems:f.customItems||fam.customItems,customJobs:f.customJobs||fam.customJobs});saveFam();renderFam();renderToday();
   $('importBox').value='';$('xMsg').textContent='Family copied onto this phone.';
  }catch(e){$('xMsg').textContent="That doesn't look like a family code. Copy it again and paste the whole thing."}
  confirmImport=false;$('importBtn').textContent='Use this family code';
@@ -1359,6 +1357,45 @@ function openRoutinePicker(m,startDay){
  };
  const keep=fn=>{const box=bg.querySelector('.tip'),y=box?box.scrollTop:0;fn();const nb=bg.querySelector('.tip');if(nb)nb.scrollTop=y};
  const toggle=t=>{const all=onAll(t);for(const d of days){m.routine[d]=m.routine[d]||[];if(all)m.routine[d]=m.routine[d].filter(x=>x!==t);else if(!m.routine[d].includes(t))m.routine[d].push(t)}saveFam();keep(draw)};
+ const onKey=e=>{if(e.key==='Escape')close()};
+ function close(){bg.remove();tipOpen=false;document.removeEventListener('keydown',onKey);renderFam();renderToday()}
+ document.addEventListener('keydown',onKey);bg.onclick=e=>{if(e.target===bg)close()};
+ draw();document.body.appendChild(bg);bg.querySelector('.tip').focus({preventScroll:true});
+}
+
+const JOBS_STD=[
+ ['Bedroom',['Make bed','Tidy bedroom','Put clothes away','Dirty washing in basket','Pack school bag','Get dressed by myself']],
+ ['Kitchen and meals',['Set the table','Clear the table','Load the dishwasher','Empty the dishwasher','Dry up','Help cook tea','Wipe the table']],
+ ['Around the house',['Tidy toys away','Hoover','Dust','Put shoes away','Take the bins out','Recycling','Pair the socks','Water the plants']],
+ ['Pets and garden',['Feed the pet','Walk the dog','Clean out the hamster','Help in the garden']],
+ ['Looking after myself',['Brush teeth','Reading practice','Homework','Practise instrument','Bath or shower','Screen-free hour','Bed on time']],
+];
+function openJobPicker(m){
+ if(document.querySelector('.tipBg'))return;
+ fam.customJobs=fam.customJobs||[];tipOpen=true;
+ const bg=document.createElement('div');bg.className='tipBg';
+ const has=t=>m.chores.includes(t);
+ const draw=()=>{
+  const chip=(t,mine)=>`<button type="button" class="pk${has(t)?' on':''}" data-t="${esc(t)}" aria-pressed="${has(t)}">${has(t)?'✓ ':''}${esc(t)}</button>${mine?`<button type="button" class="pkx" data-forget="${esc(t)}" aria-label="Forget ${esc(t)}">×</button>`:''}`;
+  bg.innerHTML=`<div class="tip picker" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pkH" style="--tc:#f7c548">
+   <div class="tipTop"><span class="te" aria-hidden="true">⭐</span><div><small>${esc(m.name||'Jobs')}</small><h3 id="pkH">Add jobs</h3></div><button type="button" class="tclose" aria-label="Close">✕</button></div>
+   <p class="hint" style="margin:0">Tap jobs to add them. Each one earns a star when it's done. Tap again to take it off.</p>
+   <span class="lbl">Your own</span>
+   <div class="pkown"><input id="pkNew" class="field" maxlength="40" placeholder="Type a job, e.g. Feed the fish" aria-label="Your own job" enterkeyhint="done"><button type="button" class="btnB" id="pkAddNew">Add</button></div>
+   ${fam.customJobs.length?`<div class="pkg">${fam.customJobs.map(t=>`<span class="pkw">${chip(t,true)}</span>`).join('')}</div>`:'<p class="hint" style="margin:6px 0 0">Anything you type is saved here for next time, for everyone in the family.</p>'}
+   ${JOBS_STD.map(([g,list])=>`<span class="lbl">${g}</span><div class="pkg">${list.map(t=>chip(t,false)).join('')}</div>`).join('')}
+   <div class="tbtns"><button type="button" class="btnB" data-done>Done</button></div></div>`;
+  bg.querySelector('.tclose').onclick=close;bg.querySelector('[data-done]').onclick=close;
+  bg.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{const t=b.dataset.t;m.chores=has(t)?m.chores.filter(x=>x!==t):[...m.chores,t];saveFam();keep()});
+  bg.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{fam.customJobs=fam.customJobs.filter(x=>x!==b.dataset.forget);saveFam();keep()});
+  const inp=bg.querySelector('#pkNew');
+  const addNew=()=>{const v=inp.value.trim().slice(0,40);if(!v)return;
+   const known=[...fam.customJobs,...JOBS_STD.flatMap(x=>x[1])].find(x=>x.toLowerCase()===v.toLowerCase());
+   const t=known||v;if(!known){fam.customJobs.push(t);fam.customJobs.sort((a,b)=>a.localeCompare(b))}
+   if(!has(t))m.chores.push(t);saveFam();keep();const n=bg.querySelector('#pkNew');n&&n.focus()};
+  bg.querySelector('#pkAddNew').onclick=addNew;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addNew()}};
+ };
+ const keep=()=>{const box=bg.querySelector('.tip'),y=box?box.scrollTop:0;draw();const nb=bg.querySelector('.tip');if(nb)nb.scrollTop=y};
  const onKey=e=>{if(e.key==='Escape')close()};
  function close(){bg.remove();tipOpen=false;document.removeEventListener('keydown',onKey);renderFam();renderToday()}
  document.addEventListener('keydown',onKey);bg.onclick=e=>{if(e.target===bg)close()};
