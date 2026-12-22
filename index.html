@@ -97,6 +97,16 @@ nav button[aria-selected=true] svg{color:var(--tc);filter:brightness(.8)}
 .subtabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--tc)}
 .subtabs button:not([aria-pressed=true]):active{transform:scale(.97)}
 .seg.big{padding:5px;border:2px solid color-mix(in srgb,#ff8a6b 55%,var(--line))}.seg.big button{min-height:46px;padding:0 16px;font-size:16px;font-weight:600}.seg.big button[aria-pressed=true]{background:#ff8a6b;color:#2a1000}
+.rtAdd{min-height:34px;padding:0 14px;border-radius:99px;border:1.5px dashed color-mix(in srgb,#b3a6ff 70%,var(--line));background:transparent;color:var(--ink);font-size:14px;font-weight:600}
+.picker .pkg{display:flex;flex-wrap:wrap;gap:6px}
+.picker .pk{min-height:38px;padding:0 12px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:500;color:var(--ink)}
+.picker .pk.on{background:#b3a6ff;border-color:#b3a6ff;color:#1d1400;font-weight:700}
+.picker .pkw{display:inline-flex;align-items:center}
+.picker .pkx{min-height:38px;min-width:30px;padding:0;background:none;color:var(--mute);font-size:18px}
+.picker .pkown{display:flex;gap:8px}.picker .pkown .field{flex:1;min-width:0}
+.picker .pkdays button{min-height:38px;padding:0 12px;font-size:14px}
+.picker .lbl{display:block;margin:14px 0 6px}
+.picker .tbtns{position:sticky;bottom:0;background:var(--bg);padding-top:10px;margin-top:14px}
 .tipBg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:flex-end;justify-content:center;animation:tipIn .2s ease}
 .tip{outline:none;position:relative;background:var(--bg);color:var(--ink);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:26px 26px 0 0;padding:0 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0004;animation:tipUp .25s ease}
 @media(min-width:600px){.tipBg{align-items:center}.tip{border-radius:26px}}
@@ -507,7 +517,7 @@ let fam=null,isExample=true,dayOffset=0,ticks={},ticksDay='',hist=[],current=nul
 
 function normalise(f){
  f.events=f.events||[];f.guests=f.guests||[];f.breaks=f.breaks||[];f.remind=f.remind||'19:30';
- f.shopping=f.shopping||[];f.meals=f.meals||{};f.info=f.info||{contacts:[],notes:''};f.info.contacts=f.info.contacts||[];f.stars=f.stars||{};f.recipes=f.recipes||[];f.recFav=f.recFav||[];
+ f.shopping=f.shopping||[];f.meals=f.meals||{};f.info=f.info||{contacts:[],notes:''};f.info.contacts=f.info.contacts||[];f.stars=f.stars||{};f.recipes=f.recipes||[];f.customItems=f.customItems||[];f.recFav=f.recFav||[];
  f.members.forEach((m,i)=>{if(!m.colour)m.colour=COLOURS[i%COLOURS.length]});
  for(const m of f.members){if(!m.role)m.role=m.child?'school':'adult';m.child=m.role==='school';m.chores=m.chores||[];m.allergens=m.allergens||[];m.severity=m.severity||{};m.routine=m.routine||blankRoutine();m.lunchbox=m.lunchbox||[];m.card=m.card||{contact:'',meds:'',notes:''};m.diet=m.diet||'none';m.likes=m.likes||[]}
  return f;
@@ -665,7 +675,7 @@ function renderFam(){
   <div class="tog diet" data-f="diet">${[['none','No restriction'],['vegetarian','Vegetarian'],['vegan','Vegan']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${m.diet===v}">${l}</button>`).join('')}</div>
   ${m.child?`<label class="chk"><input type="checkbox" data-f="nutFree" ${m.nutFree?'checked':''}> School is nut-free (flag lunchbox snacks with nuts)</label>
   <span class="lbl">School</span>${schoolBlock(m)}
-  <span class="lbl">School routine</span><div class="rt">${DAYS.map(dk=>`<b>${DAYNAME[dk]}</b><div class="rtItems" data-d="${dk}">${(m.routine[dk]||[]).map((t,j)=>`<span>${esc(t)}<button type="button" data-j="${j}" aria-label="Remove ${esc(t)}">×</button></span>`).join('')}<input placeholder="+ add" aria-label="Add to ${DAYNAME[dk]}" enterkeyhint="done"></div>`).join('')}</div>
+  <span class="lbl">School routine</span><div class="rt">${DAYS.map(dk=>`<b>${DAYNAME[dk]}</b><div class="rtItems" data-d="${dk}">${(m.routine[dk]||[]).map((t,j)=>`<span>${esc(t)}<button type="button" data-j="${j}" aria-label="Remove ${esc(t)}">×</button></span>`).join('')}<button type="button" class="rtAdd" data-pick="${dk}" aria-label="Add to ${DAYNAME[dk]}">+ Add</button></div>`).join('')}</div>
   `:''}
   ${isKid(m)?`<span class="lbl">Jobs (kids earn a star for each one)</span><div class="rtItems" data-ch="1">${m.chores.map((c,j)=>`<span>${esc(c)}<button type="button" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<input placeholder="+ add a job" aria-label="Add a job" enterkeyhint="done"></div>
   ${(fam.stars[m.id]||0)?`<p class="hint">${esc(m.name)} has ⭐ ${fam.stars[m.id]} stars. <button type="button" data-resetstars="1" style="min-height:32px;padding:0 10px;font-size:13px;background:var(--bg)">Reset stars</button></p>`:''}
@@ -691,10 +701,7 @@ function renderFam(){
   el.querySelectorAll('.rtItems[data-d]').forEach(r=>{
    const dk=r.dataset.d;m.routine[dk]=m.routine[dk]||[];
    r.querySelectorAll('span button').forEach(b=>b.onclick=()=>{m.routine[dk].splice(+b.dataset.j,1);saveFam();renderFam()});
-   const inp=r.querySelector('input');
-   const add=()=>{const v=inp.value.trim();if(!v)return;inp.value='';m.routine[dk].push(v.slice(0,40));saveFam();renderFam();setTimeout(()=>{const n=$('mems').querySelector(`.mem[data-i="${el.dataset.i}"] .rtItems[data-d="${dk}"] input`);n&&n.focus()},0)};
-   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
-   inp.onblur=()=>{if(inp.value.trim())add()};
+   r.querySelector('[data-pick]').onclick=()=>openRoutinePicker(m,dk);
   });
   const chBox=el.querySelector('.rtItems[data-ch]');
   if(chBox){
@@ -1293,7 +1300,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('kidOver').classList.remov
 /* ---------- move family between phones ---------- */
 let confirmImport=false;
 $('exportBtn').onclick=async()=>{
- const code='FR1:'+btoa(unescape(encodeURIComponent(JSON.stringify({members:fam.members,events:fam.events,breaks:fam.breaks,shopping:fam.shopping,meals:fam.meals,info:fam.info,stars:fam.stars,recipes:fam.recipes,recFav:fam.recFav}))));
+ const code='FR1:'+btoa(unescape(encodeURIComponent(JSON.stringify({members:fam.members,events:fam.events,breaks:fam.breaks,shopping:fam.shopping,meals:fam.meals,info:fam.info,stars:fam.stars,recipes:fam.recipes,recFav:fam.recFav,customItems:fam.customItems}))));
  if(navigator.share){try{await navigator.share({title:'Family Ready family code',text:code});return}catch(e){if(e&&e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(code);$('xMsg').textContent='Copied. Send it to the other phone and paste it there.'}catch(e){$('importBox').value=code;$('xMsg').textContent='Copy the code from the box above.'}
 };
@@ -1304,13 +1311,59 @@ $('importBtn').onclick=()=>{
   const f=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
   if(!Array.isArray(f.members))throw 0;
   if(!confirmImport){confirmImport=true;$('importBtn').textContent="Tap again to replace this phone's family";return}
-  fam=normalise({...fam,members:f.members,events:f.events||[],breaks:f.breaks||[],shopping:f.shopping||fam.shopping,meals:f.meals||fam.meals,info:f.info||fam.info,stars:f.stars||fam.stars,recipes:f.recipes||fam.recipes,recFav:f.recFav||fam.recFav});saveFam();renderFam();renderToday();
+  fam=normalise({...fam,members:f.members,events:f.events||[],breaks:f.breaks||[],shopping:f.shopping||fam.shopping,meals:f.meals||fam.meals,info:f.info||fam.info,stars:f.stars||fam.stars,recipes:f.recipes||fam.recipes,recFav:f.recFav||fam.recFav,customItems:f.customItems||fam.customItems});saveFam();renderFam();renderToday();
   $('importBox').value='';$('xMsg').textContent='Family copied onto this phone.';
  }catch(e){$('xMsg').textContent="That doesn't look like a family code. Copy it again and paste the whole thing."}
  confirmImport=false;$('importBtn').textContent='Use this family code';
 };
 
 
+
+/* ---------- school routine picker ---------- */
+const ROUTINE_STD=[
+ ['Kit and clothes',['PE kit','Swimming kit','Football boots','Shin pads','Dance kit','Gym kit','Forest school clothes','Wellies','Coat','Sun hat and sun cream','Spare clothes','Non-uniform day']],
+ ['Books and bags',['Reading book','Reading record','Homework','Spelling book','Library book','School bag','Pencil case','Calculator','Laptop or tablet','Permission slip']],
+ ['Food and drink',['Water bottle','Packed lunch','Snack','Dinner money','Cooking ingredients','Apron']],
+ ['Clubs and activities',['After-school club','Breakfast club','Music lesson','Musical instrument','Show and tell','Bus pass','Phone']],
+ ['Nursery',['Nappies and wipes','Comforter','Spare clothes bag','Sleep blanket']],
+];
+function openRoutinePicker(m,startDay){
+ if(document.querySelector('.tipBg'))return;
+ fam.customItems=fam.customItems||[];
+ let days=new Set([startDay]);tipOpen=true;
+ const bg=document.createElement('div');bg.className='tipBg';
+ const onAll=t=>[...days].every(d=>(m.routine[d]||[]).includes(t));
+ const draw=()=>{
+  const chip=(t,mine)=>`<button type="button" class="pk${onAll(t)?' on':''}" data-t="${esc(t)}" aria-pressed="${onAll(t)}">${onAll(t)?'✓ ':''}${esc(t)}</button>${mine?`<button type="button" class="pkx" data-forget="${esc(t)}" aria-label="Forget ${esc(t)}">×</button>`:''}`;
+  bg.innerHTML=`<div class="tip picker" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pkH" style="--tc:#b3a6ff">
+   <div class="tipTop"><span class="te" aria-hidden="true">🎒</span><div><small>${esc(m.name||'School routine')}</small><h3 id="pkH">Add to the routine</h3></div><button type="button" class="tclose" aria-label="Close">✕</button></div>
+   <span class="lbl" style="margin-top:0">Which days?</span>
+   <div class="tog pkdays">${DAYS.map(d=>`<button type="button" data-day="${d}" aria-pressed="${days.has(d)}">${d==='every'?'Every day':DAYNAME[d].slice(0,3)}</button>`).join('')}</div>
+   <p class="hint" style="margin:6px 0 0">Tap things to add them to the ticked days. Tap again to take them off.</p>
+   <span class="lbl">Your own</span>
+   <div class="pkown"><input id="pkNew" class="field" maxlength="40" placeholder="Type something, e.g. Rugby kit" aria-label="Your own item" enterkeyhint="done"><button type="button" class="btnB" id="pkAddNew">Add</button></div>
+   ${fam.customItems.length?`<div class="pkg">${fam.customItems.map(t=>`<span class="pkw">${chip(t,true)}</span>`).join('')}</div>`:'<p class="hint" style="margin:6px 0 0">Anything you type is saved here for next time, for everyone in the family.</p>'}
+   ${ROUTINE_STD.filter(([g])=>g!=='Nursery'||m.role==='school').map(([g,list])=>`<span class="lbl">${g}</span><div class="pkg">${list.map(t=>chip(t,false)).join('')}</div>`).join('')}
+   <div class="tbtns"><button type="button" class="btnB" data-done>Done</button></div></div>`;
+  bg.querySelector('.tclose').onclick=close;bg.querySelector('[data-done]').onclick=close;
+  bg.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{const d=b.dataset.day;if(days.has(d)){if(days.size>1)days.delete(d)}else days.add(d);keep(draw)});
+  bg.querySelectorAll('.pk').forEach(b=>b.onclick=()=>toggle(b.dataset.t));
+  bg.querySelectorAll('[data-forget]').forEach(b=>b.onclick=()=>{fam.customItems=fam.customItems.filter(x=>x!==b.dataset.forget);saveFam();keep(draw)});
+  const inp=bg.querySelector('#pkNew');
+  const addNew=()=>{const v=inp.value.trim().slice(0,40);if(!v)return;
+   const known=[...fam.customItems,...ROUTINE_STD.flatMap(x=>x[1])].find(x=>x.toLowerCase()===v.toLowerCase());
+   const t=known||v;if(!known){fam.customItems.push(t);fam.customItems.sort((a,b)=>a.localeCompare(b))}
+   for(const d of days){m.routine[d]=m.routine[d]||[];if(!m.routine[d].includes(t))m.routine[d].push(t)}
+   saveFam();keep(draw);const n=bg.querySelector('#pkNew');n&&n.focus()};
+  bg.querySelector('#pkAddNew').onclick=addNew;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addNew()}};
+ };
+ const keep=fn=>{const box=bg.querySelector('.tip'),y=box?box.scrollTop:0;fn();const nb=bg.querySelector('.tip');if(nb)nb.scrollTop=y};
+ const toggle=t=>{const all=onAll(t);for(const d of days){m.routine[d]=m.routine[d]||[];if(all)m.routine[d]=m.routine[d].filter(x=>x!==t);else if(!m.routine[d].includes(t))m.routine[d].push(t)}saveFam();keep(draw)};
+ const onKey=e=>{if(e.key==='Escape')close()};
+ function close(){bg.remove();tipOpen=false;document.removeEventListener('keydown',onKey);renderFam();renderToday()}
+ document.addEventListener('keydown',onKey);bg.onclick=e=>{if(e.target===bg)close()};
+ draw();document.body.appendChild(bg);bg.querySelector('.tip').focus({preventScroll:true});
+}
 /* ---------- tips and what's new ---------- */
 let tipsSeen=lsGet('fr-tips',{}),tipOpen=false;
 const TIPS={
