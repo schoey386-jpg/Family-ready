@@ -1,0 +1,16 @@
+{
+  "name": "Family Ready",
+  "short_name": "Family Ready",
+  "description": "School-day packing lists and an allergy-safe food scanner for UK families.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e4f5c",
+  "theme_color": "#0e4f5c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
