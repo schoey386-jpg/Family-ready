@@ -46,11 +46,16 @@ header p{margin:6px 0 16px;color:#b9d6db;max-width:30em}
 .found{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#ffffff14;border-radius:16px;padding:12px 14px;margin-bottom:16px}
 .found b{font-family:Fredoka,sans-serif;font-size:18px}
 .found span{font-size:14px;color:#cfe4e8;flex:1 1 200px}
-nav{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:#00000026;border-radius:16px 16px 0 0}
-nav button{background:transparent;color:#cfe4e8;border-radius:12px;white-space:nowrap;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:7px}
-nav svg{width:18px;height:18px;flex:none}
-@media(max-width:420px){nav button{flex-direction:column;gap:2px;font-size:13px;min-height:54px}}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:end;padding:0 2px;margin-top:4px}
+nav button{--tc:#ff6b4a;position:relative;background:var(--tc);color:#10262c;border-radius:16px 16px 0 0;white-space:nowrap;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;font-weight:600;box-shadow:inset 0 -6px 8px -6px #00000040,0 -2px 0 #ffffff30 inset;transition:min-height .15s,transform .15s}
+nav button::after{content:"";position:absolute;left:14px;right:14px;top:6px;height:3px;border-radius:3px;background:#ffffff70}
+#tToday{--tc:#ff8a6b}#tScan{--tc:#5fd39b}#tCal{--tc:#f7c548}#tFam{--tc:#b3a6ff}
+nav svg{width:20px;height:20px;flex:none}
+nav button:not([aria-selected=true]):active{transform:translateY(2px)}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);min-height:62px;border-top:7px solid var(--tc);box-shadow:0 -4px 12px #00000030;z-index:2;font-weight:700}
+nav button[aria-selected=true]::after{display:none}
+nav button[aria-selected=true] svg{color:var(--tc);filter:brightness(.8)}
+@media(max-width:420px){nav{gap:4px}nav button{flex-direction:column;gap:2px;font-size:13px;padding:0 4px;min-height:56px}nav button[aria-selected=true]{min-height:66px}}
 .view{display:none;padding:20px 0 40px}.view.on{display:block}
 .ex{font-size:13px;color:var(--warnInk);background:var(--warn);padding:6px 12px;border-radius:10px;display:inline-block;margin-bottom:12px}
 </style>
