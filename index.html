@@ -90,6 +90,30 @@ nav button[aria-selected=true] svg{color:var(--tc);filter:brightness(.8)}
 </header>
 
 <style>
+.subtabs{--tc:#f7c548;position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 0 10px;margin:-4px 0 12px;background:var(--bg)}
+.subtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:68px;padding:6px 4px;border-radius:16px;background:var(--card);border:2px solid color-mix(in srgb,var(--tc) 55%,var(--line));color:var(--ink);font-weight:600;font-size:14px;position:relative}
+.subtabs button span{font-size:24px;line-height:1}
+.subtabs button[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:#2a1f00;font-weight:700;box-shadow:0 4px 10px #00000026}
+.subtabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--tc)}
+.subtabs button:not([aria-pressed=true]):active{transform:scale(.97)}
+.seg.big{padding:5px;border:2px solid color-mix(in srgb,#ff8a6b 55%,var(--line))}.seg.big button{min-height:46px;padding:0 16px;font-size:16px;font-weight:600}.seg.big button[aria-pressed=true]{background:#ff8a6b;color:#2a1000}
+.tipBg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:flex-end;justify-content:center;animation:tipIn .2s ease}
+.tip{outline:none;position:relative;background:var(--bg);color:var(--ink);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:26px 26px 0 0;padding:0 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0004;animation:tipUp .25s ease}
+@media(min-width:600px){.tipBg{align-items:center}.tip{border-radius:26px}}
+.tipTop{margin:0 -20px 14px;padding:22px 64px 16px 20px;background:var(--tc);color:#1d1400;border-radius:26px 26px 0 0;display:flex;gap:14px;align-items:center}
+.tipTop .te{font-size:36px;line-height:1;width:60px;height:60px;display:grid;place-items:center;background:#ffffff80;border-radius:18px;flex:none}
+.tipTop small{display:block;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px;opacity:.75}
+.tipTop h3{margin:2px 0 0;font:700 24px Fredoka,sans-serif}
+.tip ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tip li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.4}
+.tip li i{font-style:normal;flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--card)}
+.tip li b{display:block}
+.tip .tnote{background:var(--card);border-radius:14px;padding:10px 12px;margin-top:14px;font-size:15px}
+.tip .tbtns{display:flex;gap:10px;margin-top:18px}.tip .tbtns button{flex:1;min-height:52px;font-size:17px}
+.tip .toff{display:block;margin:12px auto 0;background:none;min-height:40px;color:var(--mute);font-size:14px;text-decoration:underline}
+.tclose{position:absolute;right:14px;top:14px;width:40px;height:40px;min-height:0;border-radius:50%;background:#ffffff90;font-size:18px;padding:0;color:#1d1400}
+@keyframes tipIn{from{opacity:0}}@keyframes tipUp{from{transform:translateY(40px)}}
+@media(prefers-reduced-motion:reduce){.tipBg,.tip{animation:none}}
 .dayHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .dayHead h2{font-size:clamp(28px,7vw,38px)}
 .seg{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:14px}
@@ -127,7 +151,7 @@ nav button[aria-selected=true] svg{color:var(--tc);filter:brightness(.8)}
 <section class="view on" id="vToday" role="tabpanel" aria-labelledby="tToday">
  <div id="exToday"></div>
  <div class="dayHead"><div><div id="dayLbl" style="color:var(--mute)"></div><h2 id="dayTitle"></h2></div>
-  <div class="seg"><button type="button" id="dToday" aria-pressed="true">Today</button><button type="button" id="dTom" aria-pressed="false">Tomorrow</button></div></div>
+  <div class="seg big"><button type="button" id="dToday" aria-pressed="true">Today</button><button type="button" id="dTom" aria-pressed="false">Tomorrow</button></div></div>
  <div id="kids"></div>
  <div class="todayTools"><button type="button" class="btnC" id="copyList">Send the list</button></div>
  <p id="copyMsg" role="status"></p>
@@ -327,7 +351,8 @@ details.likes summary{cursor:pointer;font-weight:600;min-height:44px;display:fle
 </style>
 <section class="view" id="vCal" role="tabpanel" aria-labelledby="tCal">
  <div class="dayHead"><h2 style="font-size:30px">Plan</h2>
-  <div class="seg" role="group" aria-label="Plan section"><button type="button" data-pp="meals" aria-pressed="true">Meals</button><button type="button" data-pp="rec" aria-pressed="false">Recipes</button><button type="button" data-pp="shop" aria-pressed="false">Shopping</button><button type="button" data-pp="cal" aria-pressed="false">Calories</button></div></div>
+  </div>
+ <div class="subtabs" role="group" aria-label="Plan section"><button type="button" data-pp="meals" aria-pressed="true"><span aria-hidden="true">🍽️</span>Meals</button><button type="button" data-pp="rec" aria-pressed="false"><span aria-hidden="true">🍳</span>Recipes</button><button type="button" data-pp="shop" aria-pressed="false"><span aria-hidden="true">🛒</span>Shopping</button><button type="button" data-pp="cal" aria-pressed="false"><span aria-hidden="true">🔥</span>Calories</button></div>
  <div class="pp" id="pMeals"></div>
  <div class="pp" id="pRec" hidden></div>
  <div class="pp" id="pShop" hidden></div>
@@ -408,6 +433,7 @@ details.likes summary{cursor:pointer;font-weight:600;min-height:44px;display:fle
 <footer class="wrap" style="padding:10px 16px 40px;color:var(--mute);font-size:13px">
  <p style="margin:0 0 6px"><b>Test version.</b> Everything you enter stays on this phone. Barcode numbers are looked up in Open Food Facts, and alerts come from the Food Standards Agency.</p>
  <p style="margin:0">Always check the label on the pack, especially for allergies. This app doesn't give medical advice.</p>
+ <button type="button" id="tipsAgain" class="btnC" style="margin-top:10px;min-height:40px;font-size:14px">Show tips again</button>
 </footer>
 
 <style>
@@ -514,7 +540,7 @@ const saveHist=()=>writeDoc('history',{items:hist}).catch(()=>{});
 
 /* ---------- tabs ---------- */
 const TABS=[['tToday','vToday'],['tScan','vScan'],['tCal','vCal'],['tFam','vFam']];
-function tab(t){for(const [b,v] of TABS){$(b).setAttribute('aria-selected',b===t);$(v).classList.toggle('on',b===t)}if(t!=='tScan')stopLive();if(t==='tToday')renderToday();if(t==='tFam')renderFam();if(t==='tScan')renderHist();if(t==='tCal')renderPlan()}
+function tab(t){for(const [b,v] of TABS){$(b).setAttribute('aria-selected',b===t);$(v).classList.toggle('on',b===t)}if(t!=='tScan')stopLive();if(t==='tToday')renderToday();if(t==='tFam')renderFam();if(t==='tScan')renderHist();if(t==='tCal')renderPlan();setTimeout(()=>showTip(t),250)}
 for(const [b] of TABS)$(b).onclick=()=>tab(b);
 function renderExampleNotes(){const h=isExample?'<span class="ex">Example family. Change anything in Family and it becomes yours.</span>':'';$('exToday').innerHTML=h;$('exFam').innerHTML=h}
 
@@ -939,6 +965,7 @@ document.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{planPane=b.data
 function renderPlan(){
  document.querySelectorAll('[data-pp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pp===planPane));
  $('pMeals').hidden=planPane!=='meals';$('pRec').hidden=planPane!=='rec';$('pShop').hidden=planPane!=='shop';$('pCal').hidden=planPane!=='cal';
+ if(planPane!=='meals')setTimeout(()=>showTip(planPane),250);
  if(planPane==='meals')renderMeals();else if(planPane==='rec')renderRecipes();else if(planPane==='shop')renderShop();else renderCal();
 }
 const WEEK=[['mon','Monday'],['tue','Tuesday'],['wed','Wednesday'],['thu','Thursday'],['fri','Friday'],['sat','Saturday'],['sun','Sunday']];
@@ -1280,6 +1307,45 @@ $('importBtn').onclick=()=>{
  confirmImport=false;$('importBtn').textContent='Use this family code';
 };
 
+
+/* ---------- tips and what's new ---------- */
+let tipsSeen=lsGet('fr-tips',{}),tipOpen=false;
+const TIPS={
+ welcome:{c:'#5fd39b',e:'👋',k:'Welcome',t:'Family Ready',rows:[['📋','Today','What everyone needs for school, plus jobs and stars.','#ff8a6b'],['🔍','Scan','Scan food barcodes to check everyone\'s allergies and recalls.','#5fd39b'],['🍽️','Plan','Meals, recipes, the shopping list and calories.','#f7c548'],['👨‍👩‍👧','Family','Your family, their allergies and allergy cards.','#b3a6ff']],
+  note:'There\'s an example family (Sam, Ella and Mum) so you can look around. Swap in your own family whenever you\'re ready.',ok:'Set up my family',go:()=>tab('tFam'),no:'Look around first'},
+ tScan:{c:'#5fd39b',e:'🔍',k:'Scan',t:'Check any food',rows:[['📷','Scan a barcode','Tap the black box and point at the barcode.'],['✅','See who it\'s safe for','Green or red for each person, with the allergens it contains.'],['⚠️','Recall alerts','You\'re warned if the food has a Food Standards Agency recall.'],['🛒','Save it','Add it to the shopping list or a lunchbox.']]},
+ tCal:{c:'#f7c548',e:'🍽️',k:'Plan',t:'Four sections',sub:true,rows:[['🍽️','Meals','Plan the week\'s lunchboxes and dinners.'],['🍳','Recipes','Safe recipes for your family, with nutrition.'],['🛒','Shopping','Your list, ready to share by message.'],['🔥','Calories','Optional tracker for grown-ups.']],note:'Tap the big buttons at the top to switch sections.'},
+ rec:{c:'#f7c548',e:'🍳',k:'Recipes',t:'Your recipe book',rows:[['👥','Who\'s eating?','Recipes that aren\'t safe for the people eating are hidden.'],['♥','What everyone likes','Tick each person\'s favourite foods and those recipes come first.'],['🥦','Fussy eaters','Tick it for gentle recipes, tips and next foods to try.'],['📊','Tap a recipe','See nutrition, then add it to the meal plan or shopping list.']]},
+ shop:{c:'#f7c548',e:'🛒',k:'Shopping',t:'Shopping list',rows:[['✍️','Add items','Type them in, or add them from a scan, meal or recipe.'],['⚠️','Allergy flags','Items that may contain someone\'s allergen are flagged.'],['💬','Share it','Send the list by message to whoever\'s shopping.']]},
+ cal:{c:'#f7c548',e:'🔥',k:'Calories',t:'Calorie tracker',rows:[['🙋','Grown-ups only','Turn on "Track my calories" for a grown-up in Family.'],['🔍','Add from a scan','Scanned food can be added with its weight.'],['🎯','Daily goal','Set a goal and see what\'s left today.']]},
+ tFam:{c:'#b3a6ff',e:'👨‍👩‍👧',k:'Family',t:'Set up your family',rows:[['➕','Add someone','Use "+ Add someone" at the top.'],['🎒','Who is this?','Choose school or nursery, child at home or grown-up. Switching never deletes anything.'],['⚠️','Allergies','Tick them and choose how serious. Every scan and recipe checks them.'],['🪪','Allergy card','Add medication and an emergency contact to show anyone.'],['📲','Family code','Move your family to another phone at the bottom of this page.']]},
+ new_recipes:{c:'#f7c548',e:'🍳',k:'New',t:'Recipe book',rows:[['🍝','24 family recipes','Dinners, lunchboxes, breakfasts and snacks.'],['✅','Checked for your family','Anything that isn\'t safe for someone is hidden.'],['🥦','Help for fussy eaters','Tips, plus ideas built on foods they already like.'],['📊','Nutrition for each','Calories, sugar, fat and salt per serving.']],ok:'Take a look',go:()=>{tipsSeen.tCal=tipsSeen.rec=1;lsSet('fr-tips',tipsSeen);planPane='rec';tab('tCal')},no:'Later'},
+};
+function showTip(id,force){
+ const T=TIPS[id];if(!T||tipOpen)return;
+ if(!force&&(tipsSeen[id]||(tipsSeen.off&&!id.startsWith('new_'))))return;
+ tipOpen=true;tipsSeen[id]=1;lsSet('fr-tips',tipsSeen);
+ const bg=document.createElement('div');bg.className='tipBg';
+ bg.innerHTML=`<div class="tip" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tipH" style="--tc:${T.c}">
+  <div class="tipTop"><span class="te" aria-hidden="true">${T.e}</span><div><small>${esc(T.k)}</small><h3 id="tipH">${esc(T.t)}</h3></div><button type="button" class="tclose" aria-label="Close">✕</button></div>
+  ${T.sub?`<div class="subtabs" aria-hidden="true" style="position:static;margin:0 0 14px;pointer-events:none">${T.rows.map((r,i)=>`<button type="button" tabindex="-1" aria-pressed="${i===0}"><span>${r[0]}</span>${esc(r[1])}</button>`).join('')}</div>`:''}
+  <ul>${T.rows.map(r=>`<li><i style="${r[3]?'background:'+r[3]:''}">${r[0]}</i><span><b>${esc(r[1])}</b>${esc(r[2])}</span></li>`).join('')}</ul>
+  ${T.note?`<p class="tnote">${esc(T.note)}</p>`:''}
+  <div class="tbtns">${T.no?`<button type="button" class="btnC" data-tno>${esc(T.no)}</button>`:''}<button type="button" class="btnB" data-tok>${esc(T.ok||'Got it')}</button></div>
+  ${id.startsWith('new_')?'':`<button type="button" class="toff" data-toff>Don't show tips</button>`}</div>`;
+ const close=()=>{bg.remove();tipOpen=false;document.removeEventListener('keydown',onKey)};
+ const onKey=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',onKey);
+ bg.onclick=e=>{if(e.target===bg)close()};
+ bg.querySelector('.tclose').onclick=close;
+ bg.querySelector('[data-tok]').onclick=()=>{close();if(T.go)T.go()};
+ if(bg.querySelector('[data-tno]'))bg.querySelector('[data-tno]').onclick=close;
+ if(bg.querySelector('[data-toff]'))bg.querySelector('[data-toff]').onclick=()=>{tipsSeen.off=1;lsSet('fr-tips',tipsSeen);close()};
+ document.body.appendChild(bg);bg.querySelector('.tip').focus({preventScroll:true});
+}
+function firstTips(){
+ if(isExample){if(!tipsSeen.welcome){tipsSeen.new_recipes=1;showTip('welcome')}}
+ else{tipsSeen.welcome=1;lsSet('fr-tips',tipsSeen);showTip('new_recipes')}
+}
 /* ---------- start ---------- */
 async function boot(){
  const saved=await readDoc('family',null);
@@ -1287,8 +1353,10 @@ async function boot(){
  else{fam=normalise(JSON.parse(JSON.stringify(EXAMPLE)));isExample=true;if(saved===undefined)$('saveMsg').textContent="Couldn't load your family. Check your connection."}
  const h=await readDoc('history',null);hist=Array.isArray(h?.items)?h.items:[];
  renderExampleNotes();ticksDay='';renderToday();renderFam();renderHist();
+ setTimeout(firstTips,600);
 }
 setNoIn();resetBox();
+$('tipsAgain').onclick=()=>{tipsSeen={};lsSet('fr-tips',tipsSeen);showTip('welcome')};
 fam=normalise(JSON.parse(JSON.stringify(EXAMPLE)));renderExampleNotes();
 if(new Date().getHours()>=15)dayOffset=1;
 renderToday();renderFam();
