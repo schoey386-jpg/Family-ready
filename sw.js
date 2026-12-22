@@ -1,5 +1,5 @@
 // Keeps Family Ready working offline. Change VERSION whenever you update index.html.
-const VERSION = 'family-ready-v1';
+const VERSION = 'family-ready-v3';
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'];
 

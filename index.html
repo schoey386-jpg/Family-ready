@@ -201,6 +201,8 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </section>
 
 <style>
+.cardBox{margin-top:14px;padding:12px;border-radius:14px;border:2px solid color-mix(in srgb,var(--red) 35%,transparent)}
+.cardBox>b{font:600 17px Fredoka,sans-serif}
 .mem{border-radius:22px;background:var(--card);padding:16px;margin-bottom:14px}
 .memTop select{background:var(--c)!important;border-color:var(--c)!important}
 .sw{display:flex;gap:8px;margin-top:10px}
@@ -301,7 +303,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 
 <section class="view" id="vFam" role="tabpanel" aria-labelledby="tFam">
  <div id="exFam"></div>
- <h2 style="font-size:30px;margin-bottom:4px">Your family</h2>
+ <div class="dayHead" style="margin-bottom:4px"><h2 style="font-size:30px">Your family</h2><button type="button" class="btnB" id="addMemTop">+ Add someone</button></div>
  <p style="color:var(--mute);margin:0 0 14px">Allergies are checked on every scan. School routines fill each child's daily list.</p>
  <div id="mems"></div>
  <button type="button" class="btnB" id="addMem" style="width:100%;min-height:50px">+ Add someone</button>
@@ -315,6 +317,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
    <input id="ctPhone" class="wide" type="tel" placeholder="Phone number" aria-label="Phone number" inputmode="tel">
    <button type="submit" class="btnB wide">Add contact</button>
   </form>
+  <p class="hint" id="ctMsg" role="status" style="font-weight:600;color:var(--grn)"></p>
   <span class="lbl">Notes</span>
   <textarea id="infoNotes" class="field" rows="3" style="height:auto;padding:10px 12px" placeholder="e.g. Ella's allergy plan is in the red folder. Sam's swimming club: Tuesdays 5pm, leisure centre."></textarea>
  </div>
@@ -425,6 +428,7 @@ const HIDDEN={
 };
 const DAYS=['every','mon','tue','wed','thu','fri'];
 const DAYNAME={every:'Every day',mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday'};
+const isKid=m=>m.role==='school'||m.role==='home';
 const COLOURS=['#ff6b4a','#3aa0e8','#8b5cf6','#36b37e','#f5a524','#ec5f9b'];
 const EMOJI=['🧒','👧','👦','👶','🧑','👩','👨','👵','👴'];
 const blankRoutine=()=>({every:[],mon:[],tue:[],wed:[],thu:[],fri:[]});
@@ -442,7 +446,7 @@ function normalise(f){
  f.events=f.events||[];f.guests=f.guests||[];f.breaks=f.breaks||[];f.remind=f.remind||'19:30';
  f.shopping=f.shopping||[];f.meals=f.meals||{};f.info=f.info||{contacts:[],notes:''};f.info.contacts=f.info.contacts||[];f.stars=f.stars||{};
  f.members.forEach((m,i)=>{if(!m.colour)m.colour=COLOURS[i%COLOURS.length]});
- for(const m of f.members){m.chores=m.chores||[];m.allergens=m.allergens||[];m.severity=m.severity||{};m.routine=m.routine||blankRoutine();m.lunchbox=m.lunchbox||[];m.card=m.card||{contact:'',meds:'',notes:''};m.diet=m.diet||'none'}
+ for(const m of f.members){if(!m.role)m.role=m.child?'school':'adult';m.child=m.role==='school';m.chores=m.chores||[];m.allergens=m.allergens||[];m.severity=m.severity||{};m.routine=m.routine||blankRoutine();m.lunchbox=m.lunchbox||[];m.card=m.card||{contact:'',meds:'',notes:''};m.diet=m.diet||'none'}
  return f;
 }
 
@@ -466,6 +470,8 @@ function saveFam(){
  clearTimeout(saveT);$('saveMsg').textContent='Saving…';
  saveT=setTimeout(()=>{saving=saving.then(async()=>{try{await writeDoc('family',fam);$('saveMsg').textContent='Saved'}catch(e){$('saveMsg').textContent="Couldn't save. Check your connection."}})},500);
 }
+function flushFam(){if(saveT){clearTimeout(saveT);saveT=null;try{lsSet('fr-family',JSON.parse(JSON.stringify(fam)))}catch(e){}}}
+addEventListener('pagehide',flushFam);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushFam()});
 const saveTicks=()=>writeDoc('ticks-'+ticksDay,ticks).catch(()=>{});
 const saveHist=()=>writeDoc('history',{items:hist}).catch(()=>{});
 
@@ -502,13 +508,13 @@ async function renderToday(){
  $('dayLbl').textContent=dayOffset===0?'Today':'Get ready for tomorrow';
  $('dayTitle').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  await loadTicks(ds);
- const people=fam.members.filter(m=>m.child||itemsFor(m,d).length);
+ const people=fam.members.filter(m=>m.child||itemsFor(m,d).length||(isKid(m)&&m.chores.length));
  const card=m=>{
   const items=itemsFor(m,d);const done=items.filter(i=>ticks[m.id+'|'+i.k]).length;
-  return `<div class="kid" style="--c:${esc(m.colour||COLOURS[0])}"><div class="kidTop"><div class="av">${esc(m.emoji||'🧒')}</div><div><h3>${esc(m.name||'Unnamed')}</h3><small>${offFor(m,ds)&&![0,6].includes(d.getDay())?`No school: ${esc(offFor(m,ds))}`:items.length?`${done} of ${items.length} ready`:'Nothing to pack'}</small></div>${items.length||(m.child&&m.chores.length)?`<button type="button" data-kid="${esc(m.id)}">Kid mode</button>`:''}</div>
+  return `<div class="kid" style="--c:${esc(m.colour||COLOURS[0])}"><div class="kidTop"><div class="av">${esc(m.emoji||'🧒')}</div><div><h3>${esc(m.name||'Unnamed')}</h3><small>${offFor(m,ds)&&![0,6].includes(d.getDay())?`No school: ${esc(offFor(m,ds))}`:items.length?`${done} of ${items.length} ready`:'Nothing to pack'}</small></div>${items.length||(isKid(m)&&m.chores.length)?`<button type="button" data-kid="${esc(m.id)}">Kid mode</button>`:''}</div>
   ${items.length?`<div class="prog"><i style="width:${done/items.length*100}%"></i></div>`:''}
   ${items.map(i=>`<label class="item${ticks[m.id+'|'+i.k]?' done':''}"><input type="checkbox" data-t="${esc(m.id+'|'+i.k)}" ${ticks[m.id+'|'+i.k]?'checked':''}><span>${esc(i.t)}</span>${i.one?'<em>Just this day</em>':''}${/lunch/i.test(i.t)&&m.lunchbox.length?`<div class="snacks">Safe snacks: ${m.lunchbox.map(s=>esc(s.name)).join(', ')}</div>`:''}</label>`).join('')}
-  ${m.child&&m.chores.length?`<div class="chores"><b>Jobs</b> <span class="stars">⭐ ${fam.stars[m.id]||0}</span>${m.chores.map(c=>`<label class="item${ticks[m.id+'|c:'+c]?' done':''}"><input type="checkbox" data-t="${esc(m.id+'|c:'+c)}" data-star="${esc(m.id)}" ${ticks[m.id+'|c:'+c]?'checked':''}><span>${esc(c)}</span>${ticks[m.id+'|c:'+c]?'<em style="background:#fff3c4;color:#7a5300">⭐ +1</em>':''}</label>`).join('')}</div>`:''}
+  ${isKid(m)&&m.chores.length?`<div class="chores"><b>Jobs</b> <span class="stars">⭐ ${fam.stars[m.id]||0}</span>${m.chores.map(c=>`<label class="item${ticks[m.id+'|c:'+c]?' done':''}"><input type="checkbox" data-t="${esc(m.id+'|c:'+c)}" data-star="${esc(m.id)}" ${ticks[m.id+'|c:'+c]?'checked':''}><span>${esc(c)}</span>${ticks[m.id+'|c:'+c]?'<em style="background:#fff3c4;color:#7a5300">⭐ +1</em>':''}</label>`).join('')}</div>`:''}
   <form class="oneoff" data-m="${esc(m.id)}"><input placeholder="Add something for ${dayOffset?'tomorrow':'today'}" aria-label="Add an item for ${esc(m.name)}"><button class="btnB">Add</button></form></div>`;
  };
  const wk=[0,6].includes(d.getDay());
@@ -516,7 +522,7 @@ async function renderToday(){
  const allOff=kids.length&&kids.every(m=>offFor(m,ds));
  const offLbl=allOff?[...new Set(kids.map(m=>offFor(m,ds)))].join(' / '):'';
  let html;
- if(wk||allOff){const busyOnes=people.filter(m=>itemsFor(m,d).length||(m.child&&m.chores.length));html=`<div class="free"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="18" fill="#f5b82e"/>${[0,45,90,135,180,225,270,315].map(a=>`<rect x="40" y="6" width="4" height="12" rx="2" fill="#f5b82e" transform="rotate(${a} 42 42)"/>`).join('')}<circle cx="36" cy="40" r="2.2" fill="#7a4b00"/><circle cx="48" cy="40" r="2.2" fill="#7a4b00"/><path d="M35 47q7 6 14 0" fill="none" stroke="#7a4b00" stroke-width="2.4" stroke-linecap="round"/></svg><b>No school ${dayOffset?'tomorrow':'today'} 🎉</b>${!wk&&offLbl?esc(offLbl)+'. ':''}${busyOnes.length?'Just these one-off things to remember.':'Nothing to pack.'}</div>`+busyOnes.map(card).join('')}
+ if(wk||allOff){const busyOnes=people.filter(m=>itemsFor(m,d).length||(isKid(m)&&m.chores.length));html=`<div class="free"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="18" fill="#f5b82e"/>${[0,45,90,135,180,225,270,315].map(a=>`<rect x="40" y="6" width="4" height="12" rx="2" fill="#f5b82e" transform="rotate(${a} 42 42)"/>`).join('')}<circle cx="36" cy="40" r="2.2" fill="#7a4b00"/><circle cx="48" cy="40" r="2.2" fill="#7a4b00"/><path d="M35 47q7 6 14 0" fill="none" stroke="#7a4b00" stroke-width="2.4" stroke-linecap="round"/></svg><b>No school ${dayOffset?'tomorrow':'today'} 🎉</b>${!wk&&offLbl?esc(offLbl)+'. ':''}${busyOnes.length?'Just these one-off things to remember.':'Nothing to pack.'}</div>`+busyOnes.map(card).join('')}
  else html=people.map(card).join('')||'<div class="free"><b>No children added yet</b>Add your family in the Family tab.</div>';
  $('kids').innerHTML=html;
  $('kids').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{toggleTick(cb.dataset.t,cb.dataset.star,cb.checked);renderToday()});
@@ -586,6 +592,9 @@ function renderFam(){
  $('mems').innerHTML=fam.members.map((m,i)=>`<div class="mem" data-i="${i}">
   <div class="memTop" style="--c:${esc(m.colour)}"><select data-f="emoji" aria-label="Picture">${EMOJI.map(e=>`<option${e===m.emoji?' selected':''}>${e}</option>`).join('')}</select><input type="text" data-f="name" value="${esc(m.name)}" placeholder="Name" aria-label="Name"></div>
   <div class="sw" role="group" aria-label="Colour">${COLOURS.map(c=>`<button type="button" data-col="${c}" style="background:${c}" aria-label="Colour" aria-pressed="${m.colour===c}"></button>`).join('')}</div>
+  <span class="lbl">Who is this?</span>
+  <div class="tog diet" data-f="role">${[['school','At school or nursery'],['home','Child at home'],['adult','Grown-up']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${m.role===v}">${l}</button>`).join('')}</div>
+  ${m.role!=='school'&&Object.values(m.routine||{}).some(a=>a&&a.length)?`<p class="hint">${esc(m.name||'Their')}'s school list is kept safe. Choose "At school or nursery" to bring it back.</p>`:''}
   <span class="lbl">Allergies (the UK 14)</span>
   <div class="tog" data-f="allergens">${ALLERGENS.map(a=>`<button type="button" data-v="${esc(a)}" aria-pressed="${m.allergens.includes(a)}">${esc(sh(a))}</button>`).join('')}</div>
   ${m.allergens.length?`<span class="lbl">How serious?</span><div class="sev">${m.allergens.map(a=>`<div><b>${esc(sh(a))}</b><span class="seg"><button type="button" data-sev="${esc(a)}" data-v="mild" aria-pressed="${m.severity[a]!=='severe'}">Mild</button><button type="button" class="sv" data-sev="${esc(a)}" data-v="severe" aria-pressed="${m.severity[a]==='severe'}">Severe</button></span></div>`).join('')}</div><p class="hint">Severe: "may contain" warnings count as not safe.</p>`:''}
@@ -594,16 +603,18 @@ function renderFam(){
   ${m.child?`<label class="chk"><input type="checkbox" data-f="nutFree" ${m.nutFree?'checked':''}> School is nut-free (flag lunchbox snacks with nuts)</label>
   <span class="lbl">School</span>${schoolBlock(m)}
   <span class="lbl">School routine</span><div class="rt">${DAYS.map(dk=>`<b>${DAYNAME[dk]}</b><div class="rtItems" data-d="${dk}">${(m.routine[dk]||[]).map((t,j)=>`<span>${esc(t)}<button type="button" data-j="${j}" aria-label="Remove ${esc(t)}">×</button></span>`).join('')}<input placeholder="+ add" aria-label="Add to ${DAYNAME[dk]}" enterkeyhint="done"></div>`).join('')}</div>
-  <span class="lbl">Jobs (kids earn a star for each one)</span><div class="rtItems" data-ch="1">${m.chores.map((c,j)=>`<span>${esc(c)}<button type="button" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<input placeholder="+ add a job" aria-label="Add a job" enterkeyhint="done"></div>
+  `:''}
+  ${isKid(m)?`<span class="lbl">Jobs (kids earn a star for each one)</span><div class="rtItems" data-ch="1">${m.chores.map((c,j)=>`<span>${esc(c)}<button type="button" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}<input placeholder="+ add a job" aria-label="Add a job" enterkeyhint="done"></div>
   ${(fam.stars[m.id]||0)?`<p class="hint">${esc(m.name)} has ⭐ ${fam.stars[m.id]} stars. <button type="button" data-resetstars="1" style="min-height:32px;padding:0 10px;font-size:13px;background:var(--bg)">Reset stars</button></p>`:''}
   <span class="lbl">Lunchbox: safe snacks</span><div class="rtItems" data-lb="1">${m.lunchbox.map((s,j)=>`<span>${esc(s.name)}<button type="button" data-j="${j}" aria-label="Remove ${esc(s.name)}">×</button></span>`).join('')||'<small class="hint" style="margin:0">Scan a snack and tap "Add to lunchbox".</small>'}</div>`:''}
-  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Allergy card details</summary>
+  <div class="cardBox"><b>Allergy card</b><p class="hint" style="margin:2px 0 6px">Shown when you tap "Show allergy card". All optional.</p>
    <input class="field" data-c="meds" value="${esc(m.card.meds)}" placeholder="Medication, as your doctor advised (e.g. carries an adrenaline pen)" aria-label="Medication" style="margin-top:6px">
    <input class="field" data-c="contact" value="${esc(m.card.contact)}" placeholder="Emergency contact name and number" aria-label="Emergency contact" style="margin-top:6px">
    <input class="field" data-c="notes" value="${esc(m.card.notes)}" placeholder="Anything else (optional)" aria-label="Notes" style="margin-top:6px">
-  </details>
-  ${!m.child?`<label class="chk"><input type="checkbox" data-f="trackCal" ${m.trackCal?'checked':''}> Track my calories</label>${m.trackCal?`<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span style="font-size:15px">Daily goal</span><input class="field" data-f="calGoal" inputmode="numeric" value="${esc(m.calGoal||2000)}" style="width:100px" aria-label="Daily calorie goal"><span style="font-size:15px">kcal</span></div>`:''}`:''}
-  <div class="memBot"><label class="chk" style="margin:0"><input type="checkbox" data-f="child" ${m.child?'checked':''}> At school</label><button type="button" class="btnC" data-card="1">Show allergy card</button><button type="button" class="del">Remove</button></div>
+   <button type="button" class="btnC" data-card="1" style="margin-top:8px;width:100%;background:var(--bg)">Show allergy card</button>
+  </div>
+  ${m.role==='adult'?`<label class="chk"><input type="checkbox" data-f="trackCal" ${m.trackCal?'checked':''}> Track my calories</label>${m.trackCal?`<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span style="font-size:15px">Daily goal</span><input class="field" data-f="calGoal" inputmode="numeric" value="${esc(m.calGoal||2000)}" style="width:100px" aria-label="Daily calorie goal"><span style="font-size:15px">kcal</span></div>`:''}`:''}
+  <div class="memBot"><button type="button" class="del">Remove ${esc(m.name||'this person')}</button></div>
  </div>`).join('');
  $('mems').querySelectorAll('.mem').forEach(el=>{
   const m=fam.members[+el.dataset.i];
@@ -633,7 +644,7 @@ function renderFam(){
   el.querySelectorAll('.rtItems[data-lb] span button').forEach(b=>b.onclick=()=>{m.lunchbox.splice(+b.dataset.j,1);saveFam();renderFam()});
   el.querySelectorAll('[data-c]').forEach(inp=>inp.oninput=()=>{m.card[inp.dataset.c]=inp.value.slice(0,120);saveFam()});
   const sn=el.querySelector('[data-sn]');if(sn)sn.oninput=()=>{m.schoolName=sn.value.slice(0,80);saveFam()};
-  el.querySelector('[data-f=child]').onchange=e=>{m.child=e.target.checked;if(m.child)m.trackCal=false;saveFam();renderFam()};
+  el.querySelectorAll('[data-f=role] button').forEach(b=>b.onclick=()=>{m.role=b.dataset.v;m.child=m.role==='school';if(m.role!=='adult')m.trackCal=false;saveFam();renderFam();renderToday()});
   const tc=el.querySelector('[data-f=trackCal]');if(tc)tc.onchange=e=>{m.trackCal=e.target.checked;saveFam();renderFam()};
   const cg=el.querySelector('[data-f=calGoal]');if(cg)cg.onchange=e=>{const g=Math.round(parseFloat(e.target.value));m.calGoal=g>=500&&g<=6000?g:2000;e.target.value=m.calGoal;saveFam()};
   el.querySelector('[data-card]').onclick=()=>openCard(m);
@@ -647,7 +658,7 @@ function renderContacts(){
  $('contacts').querySelectorAll('button').forEach(b=>b.onclick=()=>{fam.info.contacts=fam.info.contacts.filter(c=>c.id!==b.dataset.id);saveFam();renderContacts()});
  if(document.activeElement!==$('infoNotes'))$('infoNotes').value=fam.info.notes||'';
 }
-$('ctForm').onsubmit=e=>{e.preventDefault();const n=$('ctName').value.trim(),p=$('ctPhone').value.trim();if(!n&&!p)return;fam.info.contacts.push({id:uidGen(),label:$('ctLabel').value,name:n.slice(0,60),phone:p.slice(0,30)});$('ctName').value='';$('ctPhone').value='';saveFam();renderContacts()};
+$('ctForm').onsubmit=e=>{e.preventDefault();const n=$('ctName').value.trim(),p=$('ctPhone').value.trim();if(!n&&!p){$('ctMsg').textContent='Type a name or phone number first.';return}fam.info.contacts.push({id:uidGen(),label:$('ctLabel').value,name:n.slice(0,60),phone:p.slice(0,30)});$('ctName').value='';$('ctPhone').value='';saveFam();renderContacts();$('ctMsg').textContent='Added ✓ '+(n||p)};
 $('infoNotes').oninput=()=>{fam.info.notes=$('infoNotes').value.slice(0,1500);saveFam()};
 function fillWho(){$('evWho').innerHTML=fam.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name||'Unnamed')}</option>`).join('')}
 const niceDate=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
@@ -674,7 +685,10 @@ function renderBreaks(){
 }
 $('brForm').onsubmit=e=>{e.preventDefault();const f=$('brFrom').value,t=$('brTo').value||f;if(!f)return;fam.breaks.push({id:uidGen(),from:f<=t?f:t,to:f<=t?t:f,label:$('brLbl').value.trim().slice(0,40)});$('brLbl').value='';saveFam();renderBreaks()};
 $('brFrom').onchange=()=>{if(!$('brTo').value||$('brTo').value<$('brFrom').value)$('brTo').value=$('brFrom').value};
-$('addMem').onclick=()=>{fam.members.push({id:uidGen(),name:'',emoji:'🧒',child:true,allergens:[],severity:{},diet:'none',nutFree:false,lunchbox:[],card:{contact:'',meds:'',notes:''},routine:blankRoutine()});saveFam();renderFam();const ins=$('mems').querySelectorAll('[data-f=name]');ins[ins.length-1]?.focus()};
+function addPerson(){fam.members.push(normalise({members:[{id:uidGen(),name:'',emoji:'🧒',role:'school',child:true,allergens:[],severity:{},diet:'none',nutFree:false,lunchbox:[],chores:[],card:{contact:'',meds:'',notes:''},routine:blankRoutine()}]}).members[0]);
+ fam.members.forEach((m,i)=>{if(!m.colour)m.colour=COLOURS[i%COLOURS.length]});saveFam();renderFam();
+ const cards=$('mems').querySelectorAll('.mem');const last=cards[cards.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'start'});const n=last.querySelector('[data-f=name]');setTimeout(()=>n&&n.focus({preventScroll:true}),350)}}
+$('addMem').onclick=addPerson;$('addMemTop').onclick=addPerson;
 $('evForm').onsubmit=e=>{e.preventDefault();const t=$('evText').value.trim();if(!t||!$('evDate').value)return;fam.events.push({id:uidGen(),date:$('evDate').value,who:$('evWho').value,text:t.slice(0,80)});$('evText').value='';saveFam();renderEvents()};
 $('evDate').value=ymd(dateFor(1));
 
@@ -861,7 +875,7 @@ function nutTable(d){
  return `<div class="blk"><h3>Nutrition</h3><table class="ntab" style="width:100%;border-collapse:collapse"><tr><th>&nbsp;</th><th>Per 100${u}</th>${pg?`<th>Per ${esc(d.portion||pg+u)}</th>`:''}</tr>
   ${rows.map(([k,v,un])=>`<tr><td>${k}</td><td>${n1(v)}${v==null?'':un?' '+un:''}</td>${pg?`<td>${per(v)}${v==null?'':un?' '+un:''}</td>`:''}</tr>`).join('')}</table></div>`;
 }
-const trackers=()=>fam.members.filter(m=>!m.child&&m.trackCal);
+const trackers=()=>fam.members.filter(m=>m.role==='adult'&&m.trackCal);
 function eatBlock(d){
  const k=d.nutrition_per_100?.energy_kcal;if(k==null||isNaN(+k))return '';
  const t=trackers();
